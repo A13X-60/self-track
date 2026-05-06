@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="AlexOS"/>
+<meta name="theme-color" content="#080810"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<title>AlexOS</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#080810;
+  --s1:#0f0f1a;
+  --s2:#14141f;
+  --s3:#1c1c2a;
+  --s4:#242433;
+  --border:rgba(255,255,255,0.06);
+  --border2:rgba(255,255,255,0.12);
+  --text:#ede8ff;
+  --muted:#7a768f;
+  --dim:#3a3650;
+  --gold:#f0c060;
+  --gold2:#c8952a;
+  --gold-dim:rgba(240,192,96,0.08);
+  --gold-mid:rgba(240,192,96,0.15);
+  --green:#50e090;
+  --green-dim:rgba(80,224,144,0.08);
+  --red:#ff6b6b;
+  --red-dim:rgba(255,107,107,0.08);
+  --blue:#64b5ff;
+  --blue-dim:rgba(100,181,255,0.08);
+  --purple:#b882ff;
+  --purple-dim:rgba(184,130,255,0.08);
+  --teal:#3dd6c0;
+  --teal-dim:rgba(61,214,192,0.08);
+  --orange:#ff9454;
+  --orange-dim:rgba(255,148,84,0.08);
+  --font:'Bricolage Grotesque',sans-serif;
+  --mono:'DM Mono',monospace;
+  --r:10px;
+  --rl:16px;
+  --safe-top:env(safe-area-inset-top);
+  --safe-bot:env(safe-area-inset-bottom);
+}
+
+html{height:100%;overflow:hidden}
+body{
+  height:100%;background:var(--bg);color:var(--text);
+  font-family:var(--font);display:flex;flex-direction:column;
+  overflow:hidden;
+}
+
+/* ── SCROLL SNAP LAYOUT ── */
+.app-shell{display:flex;flex-direction:column;height:100%;overflow:hidden}
+
+/* ── TOP BAR ── */
+.topbar{
+  padding:calc(var(--safe-top) + 10px) 18px 10px;
+  background:rgba(8,8,16,0.95);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  position:relative;z-index:100;
+}
+.logo{font-size:17px;font-weight:800;letter-spacing:-0.5px;line-height:1}
+.logo em{color:var(--gold);font-style:normal}
+.topbar-meta{display:flex;align-items:center;gap:8px}
+.date-chip{font-family:var(--mono);font-size:9px;color:var(--muted);background:var(--s3);border:1px solid var(--border);padding:3px 8px;border-radius:5px;letter-spacing:0.5px}
+.score-chip{display:flex;align-items:center;gap:5px;background:var(--gold-dim);border:1px solid rgba(240,192,96,0.2);border-radius:20px;padding:4px 10px}
+.score-chip .label{font-size:9px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:var(--muted)}
+.score-chip .val{font-family:var(--mono);font-size:14px;font-weight:500;color:var(--gold)}
+.streak-chip{display:flex;align-items:center;gap:4px;background:var(--s3);border:1px solid var(--border);border-radius:20px;padding:4px 10px;font-size:11px;font-weight:700;color:var(--gold)}
+
+/* ── TABS ── */
+.tabs-wrap{
+  flex-shrink:0;
+  background:rgba(8,8,16,0.95);
+  border-bottom:1px solid var(--border);
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+}
+.tabs-wrap::-webkit-scrollbar{display:none}
+.tabs{display:flex;padding:8px 12px;gap:4px;min-width:max-content}
+.tab{
+  font-size:11px;font-weight:700;letter-spacing:0.5px;
+  padding:7px 14px;border-radius:8px;cursor:pointer;
+  color:var(--muted);border:1px solid transparent;
+  transition:all 0.2s;white-space:nowrap;
+  display:flex;align-items:center;gap:5px;
+}
+.tab.active{background:var(--s3);color:var(--text);border-color:var(--border2)}
+.tab:active{opacity:0.7;transform:scale(0.97)}
+
+/* ── PAGE CONTENT ── */
+.pages{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.pages::-webkit-scrollbar{display:none}
+.page{display:none;padding:16px 14px calc(20px + var(--safe-bot));min-height:100%}
+.page.active{display:block}
+
+/* ── LAYOUT ── */
+.row{display:flex;gap:10px;margin-bottom:10px}
+.col{flex:1;min-width:0}
+.stack{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+
+/* ── CARD ── */
+.card{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:var(--rl);padding:14px 15px;
+}
+.card+.card{margin-top:0}
+
+/* ── CARD HEADER ── */
+.ch{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:11px;
+}
+.ch-pill{
+  font-size:8px;padding:2px 8px;border-radius:3px;font-weight:700;letter-spacing:0.5px;
+}
+
+/* ── SECTION DIVIDER ── */
+.sh{
+  font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--dim);margin:18px 0 8px;padding-bottom:6px;
+  border-bottom:1px solid var(--border);
+}
+
+/* ── METRIC ── */
+.metric{font-size:26px;font-weight:800;line-height:1.1}
+.metric-sm{font-size:20px;font-weight:800;line-height:1.1}
+.metric-sub{font-size:11px;color:var(--muted);margin-top:3px}
+
+/* ── PROGRESS BAR ── */
+.pb-track{height:4px;background:var(--s4);border-radius:2px;overflow:hidden;margin:6px 0 3px}
+.pb-fill{height:100%;border-radius:2px;transition:width 0.8s cubic-bezier(.4,0,.2,1)}
+
+/* ── STAT ROW ── */
+.sr{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.sr:last-child{border-bottom:none}
+.sv{font-family:var(--mono);font-size:12px;font-weight:500}
+
+/* ── TODO ── */
+.todo{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.todo:last-child{border-bottom:none}
+.chk{
+  width:20px;height:20px;border-radius:6px;
+  border:1.5px solid var(--border2);background:transparent;
+  cursor:pointer;flex-shrink:0;margin-top:1px;
+  display:flex;align-items:center;justify-content:center;
+  transition:all 0.2s;
+}
+.chk.done{background:rgba(80,224,144,0.2);border-color:var(--green)}
+.chk.done::after{content:'✓';font-size:10px;color:var(--green);font-weight:700}
+.todo-body{flex:1;min-width:0}
+.todo-text{font-size:13px;line-height:1.4;transition:opacity 0.2s}
+.todo-text.done{text-decoration:line-through;opacity:0.4}
+.cat-tag{
+  font-size:9px;font-weight:700;padding:2px 7px;border-radius:3px;
+  margin-top:4px;display:inline-block;letter-spacing:0.5px;
+}
+
+/* ── TRADE ROW ── */
+.tr-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border);font-size:12px}
+.tr-row:last-child{border-bottom:none}
+.dir{font-size:9px;font-weight:700;padding:3px 8px;border-radius:4px;letter-spacing:0.5px}
+.dir.long{background:var(--green-dim);color:var(--green)}
+.dir.short{background:var(--red-dim);color:var(--red)}
+.pnl-p{color:var(--green);font-family:var(--mono);font-weight:500;font-size:12px}
+.pnl-n{color:var(--red);font-family:var(--mono);font-weight:500;font-size:12px}
+
+/* ── BLOCK ── */
+.block{
+  background:var(--s2);border:1px solid var(--border);border-radius:var(--r);
+  padding:12px 13px;margin-bottom:8px;
+}
+.block:last-child{margin-bottom:0}
+.block-title{font-size:13px;font-weight:700;margin-bottom:4px;line-height:1.3}
+.block-sub{font-size:11px;color:var(--muted);line-height:1.5}
+
+/* ── VERSE ── */
+.verse-card{
+  background:linear-gradient(135deg,rgba(184,130,255,0.06),rgba(100,181,255,0.03));
+  border:1px solid rgba(184,130,255,0.15);border-radius:var(--rl);
+  padding:15px 16px;margin-bottom:10px;
+}
+.verse-text{font-size:13px;line-height:1.7;font-style:italic;color:var(--text)}
+.verse-ref{font-size:11px;color:var(--purple);margin-top:7px;font-weight:700}
+
+/* ── STREAK CARDS ── */
+.streak-grid{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:8px;
+}
+.sc{
+  background:var(--s2);border:1px solid var(--border);border-radius:var(--r);
+  padding:12px 12px 10px;cursor:pointer;transition:all 0.2s;
+  -webkit-user-select:none;user-select:none;
+}
+.sc.done{background:rgba(80,224,144,0.05);border-color:rgba(80,224,144,0.25)}
+.sc:active{transform:scale(0.97)}
+.sc-icon{font-size:20px;margin-bottom:5px}
+.sc-name{font-size:9px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;line-height:1.3}
+.sc-num{font-family:var(--mono);font-size:22px;font-weight:500;color:var(--gold);line-height:1}
+.sc-sub{font-size:9px;color:var(--dim);margin-top:3px}
+.sc-dots{display:flex;gap:3px;margin-top:7px}
+.sc-dot{width:9px;height:9px;border-radius:50%;background:var(--s4)}
+.sc-dot.on{background:var(--gold)}
+
+/* ── HABIT ROWS ── */
+.habit-row{
+  display:flex;align-items:center;gap:8px;padding:8px 10px;
+  background:var(--s2);border:1px solid var(--border);border-radius:var(--r);
+  margin-bottom:7px;
+}
+.habit-name{font-size:11px;font-weight:700;width:100px;flex-shrink:0;line-height:1.3}
+.habit-dots{display:flex;gap:3px;flex:1}
+.hd{
+  flex:1;height:28px;border-radius:4px;background:var(--s4);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:8px;font-weight:700;color:var(--dim);transition:all 0.2s;
+}
+.hd.on{color:#080810;font-weight:700}
+.habit-pct{font-family:var(--mono);font-size:10px;font-weight:500;width:28px;text-align:right}
+
+/* ── INPUTS ── */
+.input{
+  width:100%;background:var(--s3);border:1px solid var(--border2);
+  border-radius:var(--r);padding:10px 13px;font-size:14px;
+  color:var(--text);font-family:var(--font);margin-top:8px;
+  transition:border-color 0.2s;-webkit-appearance:none;
+}
+.input:focus{outline:none;border-color:var(--gold2)}
+.select{
+  width:100%;background:var(--s3);border:1px solid var(--border2);
+  border-radius:var(--r);padding:10px 13px;font-size:14px;
+  color:var(--text);font-family:var(--font);margin-top:8px;
+  -webkit-appearance:none;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a768f' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 13px center;
+  padding-right:36px;
+}
+.textarea{
+  width:100%;background:var(--s3);border:1px solid var(--border2);
+  border-radius:var(--r);padding:10px 13px;font-size:14px;
+  color:var(--text);font-family:var(--font);margin-top:8px;
+  resize:vertical;min-height:90px;
+  transition:border-color 0.2s;
+}
+.textarea:focus{outline:none;border-color:var(--gold2)}
+.irow{display:flex;gap:8px;margin-top:8px;align-items:stretch}
+.irow .input{margin-top:0;flex:1}
+.btn-gold{
+  background:var(--gold);color:#0a0810;border:none;border-radius:var(--r);
+  padding:10px 16px;font-size:13px;font-weight:700;cursor:pointer;
+  font-family:var(--font);white-space:nowrap;flex-shrink:0;
+  -webkit-appearance:none;transition:opacity 0.15s;
+}
+.btn-gold:active{opacity:0.8;transform:scale(0.97)}
+.add-btn{
+  width:100%;padding:10px;background:transparent;
+  border:1px dashed var(--border2);border-radius:var(--r);
+  color:var(--muted);font-size:12px;cursor:pointer;font-family:var(--font);
+  margin-top:8px;transition:all 0.2s;-webkit-appearance:none;
+}
+.add-btn:active{color:var(--text);background:var(--s2)}
+.btn-outline{
+  background:var(--s2);color:var(--muted);border:1px solid var(--border);
+  border-radius:var(--r);padding:10px 16px;font-size:13px;cursor:pointer;
+  font-family:var(--font);-webkit-appearance:none;
+}
+
+/* ── HERO SCORE ── */
+.hero{
+  background:linear-gradient(135deg,var(--s1),var(--s2));
+  border:1px solid var(--border);border-radius:var(--rl);
+  padding:18px 18px 16px;margin-bottom:12px;
+  position:relative;overflow:hidden;
+}
+.hero::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 80% 20%,rgba(240,192,96,0.06) 0%,transparent 65%);
+  pointer-events:none;
+}
+.hero-greeting{font-size:20px;font-weight:800;line-height:1.2}
+.hero-sub{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5}
+.hero-score-row{display:flex;align-items:flex-end;justify-content:space-between;margin-top:14px}
+.hero-score-big{font-family:var(--mono);font-size:42px;font-weight:500;color:var(--gold);line-height:1}
+.hero-score-label{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+.hero-rings{display:flex;gap:8px}
+.ring-wrap{text-align:center}
+.ring-label{font-size:8px;letter-spacing:0.5px;text-transform:uppercase;color:var(--dim);margin-top:4px}
+svg.ring{transform:rotate(-90deg)}
+
+/* ── MINI STAT CARDS ── */
+.mini-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
+.mini-card{
+  background:var(--s1);border-radius:var(--r);padding:12px 13px;
+  border:1px solid var(--border);border-left:2px solid var(--border);
+}
+
+/* ── SESSION PILL ── */
+.session-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.session-row:last-child{border-bottom:none}
+.session-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* ── CHART ── */
+.chart-wrap{position:relative;height:160px;margin-top:10px}
+
+/* ── MODAL ── */
+.overlay{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);
+  z-index:200;align-items:flex-end;justify-content:center;
+  padding-bottom:var(--safe-bot);
+}
+.overlay.open{display:flex}
+.modal{
+  background:var(--s2);border:1px solid var(--border2);
+  border-radius:20px 20px 0 0;padding:20px 18px calc(16px + var(--safe-bot));
+  width:100%;max-width:520px;max-height:90vh;overflow-y:auto;
+}
+.modal-handle{
+  width:36px;height:4px;background:var(--s4);border-radius:2px;
+  margin:0 auto 16px;
+}
+.modal h3{font-size:17px;font-weight:800;margin-bottom:4px}
+.modal-sub{font-size:12px;color:var(--muted);margin-bottom:2px}
+.mrow{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
+
+/* ── COACH ── */
+.coach-msg{
+  font-size:13px;line-height:1.65;background:var(--s3);
+  border-radius:var(--r);padding:12px 13px;margin-bottom:10px;
+  border-left:2px solid var(--gold);color:var(--text);
+}
+.quick-wrap{display:flex;flex-wrap:wrap;gap:6px}
+.quick{
+  font-size:11px;padding:6px 12px;background:var(--s3);
+  border:1px solid var(--border2);color:var(--muted);border-radius:7px;
+  cursor:pointer;font-family:var(--font);transition:all 0.2s;
+}
+.quick:active{color:var(--text);border-color:var(--gold2);background:var(--s4)}
+
+/* ── TOAST ── */
+#toast{
+  position:fixed;bottom:calc(22px + var(--safe-bot));right:16px;
+  background:var(--s3);border:1px solid var(--green);color:var(--green);
+  padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;
+  z-index:500;opacity:0;transform:translateY(8px);
+  transition:all 0.25s;pointer-events:none;
+  max-width:calc(100vw - 32px);
+}
+#toast.show{opacity:1;transform:translateY(0)}
+
+/* ── INSTALL BANNER ── */
+#install-banner{
+  display:none;background:linear-gradient(135deg,var(--gold-dim),transparent);
+  border:1px solid rgba(240,192,96,0.25);border-radius:var(--r);
+  padding:12px 14px;margin-bottom:12px;
+}
+#install-banner.show{display:block}
+.ib-title{font-size:13px;font-weight:700;color:var(--gold);margin-bottom:4px}
+.ib-sub{font-size:12px;color:var(--muted);line-height:1.5}
+.ib-steps{font-size:11px;color:var(--muted);margin-top:8px;padding-left:14px;line-height:1.8}
+
+/* ── PRAYER GRID ── */
+.p-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}
+.p-day-label{font-size:8px;color:var(--dim);text-align:center;font-weight:700;padding-bottom:2px}
+.p-dot{
+  aspect-ratio:1;border-radius:4px;background:var(--s4);
+  cursor:pointer;transition:background 0.2s;
+}
+.p-dot.on{background:var(--purple)}
+
+/* ── FOCUS TODAY CARD ── */
+.focus-card{
+  background:linear-gradient(135deg,rgba(240,192,96,0.06),transparent);
+  border:1px solid rgba(240,192,96,0.18);border-radius:var(--rl);
+  padding:14px 15px;margin-bottom:10px;
+}
+.focus-label{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin-bottom:8px}
+.focus-item{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px}
+.focus-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+
+/* SCROLLBAR */
+.pages::-webkit-scrollbar{width:0}
+
+@media(min-width:600px){
+  .mini-grid{grid-template-columns:repeat(4,1fr)}
+  .streak-grid{grid-template-columns:repeat(3,1fr)}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .two-col > *{margin-bottom:0}
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div>
+    <div class="logo">ALEX<em>OS</em></div>
+    <div class="date-chip" id="live-date" style="margin-top:4px">---</div>
+  </div>
+  <div class="topbar-meta">
+    <div class="streak-chip">🔥 <span id="master-streak">0</span></div>
+    <div class="score-chip">
+      <span class="label">Score</span>
+      <span class="val" id="score-top">--</span>
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs-wrap">
+  <div class="tabs">
+    <div class="tab active" onclick="tab('overview',this)">⚡ Overview</div>
+    <div class="tab" onclick="tab('goals',this)">🎯 Goals</div>
+    <div class="tab" onclick="tab('trading',this)">📈 Trading</div>
+    <div class="tab" onclick="tab('faith',this)">✝️ Faith</div>
+    <div class="tab" onclick="tab('study',this)">💻 Study</div>
+    <div class="tab" onclick="tab('health',this)">💪 Health</div>
+    <div class="tab" onclick="tab('streaks',this)">🔥 Streaks</div>
+  </div>
+</div>
+
+<!-- PAGES -->
+<div class="pages">
+
+<!-- ══ OVERVIEW ══ -->
+<div class="page active" id="pg-overview">
+  <div id="install-banner">
+    <div class="ib-title">📱 Install AlexOS on iPhone</div>
+    <div class="ib-sub">Add to your home screen for the full app experience — offline access, full screen, no browser bar.</div>
+    <ol class="ib-steps">
+      <li>Tap the <strong style="color:var(--text)">Share</strong> button in Safari (box with arrow)</li>
+      <li>Scroll down → tap <strong style="color:var(--text)">"Add to Home Screen"</strong></li>
+      <li>Tap <strong style="color:var(--text)">Add</strong> — done! ✅</li>
+    </ol>
+  </div>
+
+  <div class="hero">
+    <div class="hero-greeting" id="greeting">Good morning, Alex 👑</div>
+    <div class="hero-sub" id="hero-sub">Loading your day...</div>
+    <div class="hero-score-row">
+      <div>
+        <div class="hero-score-big" id="score-hero">--</div>
+        <div class="hero-score-label">Life Score</div>
+      </div>
+      <div class="hero-rings" id="hero-rings"></div>
+    </div>
+  </div>
+
+  <div class="mini-grid">
+    <div class="mini-card" style="border-left-color:var(--gold)">
+      <div class="ch" style="margin-bottom:6px">Trading</div>
+      <div class="metric-sm" style="color:var(--gold)" id="ov-trade">+$84</div>
+      <div class="metric-sub">this week</div>
+    </div>
+    <div class="mini-card" style="border-left-color:var(--green)">
+      <div class="ch" style="margin-bottom:6px">Sleep</div>
+      <div class="metric-sm" style="color:var(--green)" id="ov-sleep">82%</div>
+      <div class="metric-sub">performance</div>
+    </div>
+    <div class="mini-card" style="border-left-color:var(--purple)">
+      <div class="ch" style="margin-bottom:6px">Faith</div>
+      <div class="metric-sm" style="color:var(--purple)" id="ov-faith">5/7</div>
+      <div class="metric-sub">days this week</div>
+    </div>
+    <div class="mini-card" style="border-left-color:var(--blue)">
+      <div class="ch" style="margin-bottom:6px">Study</div>
+      <div class="metric-sm" style="color:var(--blue)" id="ov-study">3h</div>
+      <div class="metric-sub">logged today</div>
+    </div>
+  </div>
+
+  <div class="verse-card">
+    <div class="ch" style="color:var(--purple)">Verse of the Day</div>
+    <div class="verse-text" id="verse-text">"But those who hope in the Lord will renew their strength."</div>
+    <div class="verse-ref" id="verse-ref">Isaiah 40:31</div>
+  </div>
+
+  <div class="card" style="margin-bottom:10px">
+    <div class="ch">Today's Tasks <span id="task-count-badge" class="ch-pill" style="background:var(--s3);color:var(--muted)">0 left</span></div>
+    <div id="ov-todos"></div>
+    <button class="add-btn" onclick="openModal('modal-todo')">+ Add task</button>
+  </div>
+
+  <div class="card">
+    <div class="ch">AlexOS Coach</div>
+    <div class="coach-msg" id="coach-msg">Welcome back. Check your streaks, complete your non-negotiables, and make today count.</div>
+    <div class="quick-wrap">
+      <button class="quick" onclick="askCoach('What should I focus on right now based on my goals?')">Top focus ↗</button>
+      <button class="quick" onclick="askCoach('Give me a quick motivational message for a young Ethiopian man with faith, trading and coding goals')">Motivation ↗</button>
+      <button class="quick" onclick="askCoach('What XAUUSD ICT setup should I look for today?')">Trading tip ↗</button>
+      <button class="quick" onclick="askCoach('What study session should I do next to become a full-stack developer?')">Study plan ↗</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ GOALS ══ -->
+<div class="page" id="pg-goals">
+  <div class="sh">Long-Term Vision</div>
+
+  <div class="card" style="margin-bottom:8px">
+    <div class="ch">Become a Deacon <span class="ch-pill" style="background:var(--purple-dim);color:var(--purple)">IN PROGRESS</span></div>
+    <div class="pb-track"><div class="pb-fill" style="width:40%;background:var(--purple)"></div></div>
+    <div class="metric-sub">Liturgy + Deacon training track — 40%</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:7px">Next: Complete Psalms 31–40 memorization</div>
+  </div>
+
+  <div class="card" style="margin-bottom:8px">
+    <div class="ch">Prop Firm Funded <span class="ch-pill" style="background:var(--gold-dim);color:var(--gold)">ACTIVE</span></div>
+    <div class="pb-track"><div class="pb-fill" style="width:55%;background:var(--gold)"></div></div>
+    <div class="metric-sub">Phase 1 Evaluation — FundingPips target</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:7px">Current: Refining XAUUSD ICT/SMC system</div>
+  </div>
+
+  <div class="card" style="margin-bottom:8px">
+    <div class="ch">Full-Stack Developer <span class="ch-pill" style="background:var(--blue-dim);color:var(--blue)">BUILDING</span></div>
+    <div class="pb-track"><div class="pb-fill" style="width:65%;background:var(--blue)"></div></div>
+    <div class="metric-sub">Java OOP + React + Node.js + Live projects</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:7px">Active: Diagon Pack, Nibab, Jarvis AI</div>
+  </div>
+
+  <div class="card">
+    <div class="ch">Community Impact <span class="ch-pill" style="background:var(--green-dim);color:var(--green)">VISION</span></div>
+    <div class="pb-track"><div class="pb-fill" style="width:15%;background:var(--green)"></div></div>
+    <div class="metric-sub">Job creation + poverty reduction via tech</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:7px">Foundation: Building capital + skills first</div>
+  </div>
+
+  <div class="sh">Daily Non-Negotiables</div>
+
+  <div class="card" style="margin-bottom:8px">
+    <div class="ch" style="color:var(--purple)">⛪ Faith</div>
+    <div id="nn-faith"></div>
+  </div>
+  <div class="card" style="margin-bottom:8px">
+    <div class="ch" style="color:var(--gold)">📈 Trading</div>
+    <div id="nn-trade"></div>
+  </div>
+  <div class="card">
+    <div class="ch" style="color:var(--blue)">💻 Code & Study</div>
+    <div id="nn-code"></div>
+  </div>
+</div>
+
+<!-- ══ TRADING ══ -->
+<div class="page" id="pg-trading">
+  <div class="mini-grid" style="margin-bottom:10px">
+    <div class="mini-card" style="border-left-color:var(--gold)">
+      <div class="ch" style="margin-bottom:5px">Week P&L</div>
+      <div class="metric-sm pnl-p" id="t-pnl">+$84</div>
+      <div class="metric-sub" id="t-count">5 trades</div>
+    </div>
+    <div class="mini-card" style="border-left-color:var(--blue)">
+      <div class="ch" style="margin-bottom:5px">Win Rate</div>
+      <div class="metric-sm" style="color:var(--blue)" id="t-wr">60%</div>
+      <div class="metric-sub" id="t-wl">3W / 2L</div>
+    </div>
+    <div class="mini-card" style="border-left-color:var(--teal)">
+      <div class="ch" style="margin-bottom:5px">Avg RR</div>
+      <div class="metric-sm" style="color:var(--teal)" id="t-rr">1:2.8</div>
+      <div class="metric-sub">target 1:3</div>
+    </div>
+    <div class="mini-card" style="border-left-color:var(--muted)">
+      <div class="ch" style="margin-bottom:5px">Today</div>
+      <div class="metric-sm" id="t-today" style="color:var(--muted)">0/2</div>
+      <div class="metric-sub">max 2/day</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:10px">
+    <div class="ch">Session Windows <span class="ch-pill" id="session-badge" style="background:var(--s4);color:var(--dim)">CHECKING...</span></div>
+    <div class="session-row">
+      <div class="session-dot" style="background:var(--blue)"></div>
+      <div><div style="font-size:12px;font-weight:700">London Open</div><div style="font-size:11px;color:var(--muted)">7:00 AM – 11:00 AM EAT</div></div>
+    </div>
+    <div class="session-row">
+      <div class="session-dot" style="background:var(--gold)"></div>
+      <div><div style="font-size:12px;font-weight:700">NY Open</div><div style="font-size:11px;color:var(--muted)">3:00 PM – 7:00 PM EAT</div></div>
+    </div>
+    <div class="session-row">
+      <div class="session-dot" id="live-dot" style="background:var(--dim)"></div>
+      <div><div style="font-size:12px;font-weight:700" id="session-status">Checking...</div><div style="font-size:11px;color:var(--muted)" id="session-time"></div></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:10px">
+    <div class="ch">ICT Rules Checklist</div>
+    <div class="sr"><span style="font-size:12px">London / NY sessions only</span><span>✅</span></div>
+    <div class="sr"><span style="font-size:12px">Max 2 trades per day</span><span>✅</span></div>
+    <div class="sr"><span style="font-size:12px">0.05 lot (0.10 for A+ setup)</span><span>✅</span></div>
+    <div class="sr"><span style="font-size:12px">1:3 RR minimum</span><span id="rr-check">⚠️</span></div>
+    <div class="sr"><span style="font-size:12px">ICT/SMC confirmation only</span><span>✅</span></div>
+    <div class="sr" style="border-bottom:none"><span style="font-size:12px">No revenge trading</span><span>✅</span></div>
+  </div>
+
+  <div class="card" style="margin-bottom:10px">
+    <div class="ch">Prop Firm Targets</div>
+    <div class="sr"><span style="font-size:12px">🥇 <strong style="color:var(--gold)">FundingPips</strong> — 5% daily DD, news OK</span></div>
+    <div class="sr"><span style="font-size:12px">🥈 FundedNext — US alternative</span></div>
+    <div class="sr" style="border-bottom:none"><span style="font-size:12px">🥉 Alpha Capital Group</span></div>
+  </div>
+
+  <div class="card">
+    <div class="ch">Trade Journal</div>
+    <div id="trade-rows"></div>
+    <button class="add-btn" onclick="openModal('modal-trade')">+ Log new trade</button>
+  </div>
+</div>
+
+<!-- ══ FAITH ══ -->
+<div class="page" id="pg-faith">
+  <div class="verse-card">
+    <div class="ch" style="color:var(--purple)">Daily Verse — Amharic / English</div>
+    <div class="verse-text">"ስለዚህ ሁሉን ምስጋና ለሚያሳዩት ሰዎች ስንሰጥ አንሰልቸው፤ ወቅቱ ሲደርስ እናጭዳለን።"<br/><br/>"Let us not become weary in doing good, for at the proper time we will reap a harvest if we do not give up."</div>
+    <div class="verse-ref">Galatians 6:9 — ገላትያ 6:9</div>
+  </div>
+
+  <div class="card" style="margin-bottom:10px">
+    <div class="ch" style="color:var(--purple)">Daily Prayer Log</div>
+    <div id="prayer-log"></div>
+  </div>
+
+  <div class="card" style="margin-bottom:10px">
+    <div class="ch" style="color:var(--purple)">Prayer Streak — May 2026</div>
+    <div class="p-grid" id="prayer-grid"></div>
+    <div style="margin-top:8px;font-size:10px;color:var(--muted)">🟣 Completed · ⬛ Not yet · Tap to toggle</div>
+  </div>
+
+  <div class="card">
+    <div class="ch" style="color:var(--purple)">Deacon Training</div>
+    <div class="block">
+      <div class="block-title">Liturgy & Prayers (Wudase Mariam)</div>
+      <div class="pb-track"><div class="pb-fill" style="width:50%;background:var(--purple)"></div></div>
+      <div class="block-sub">Daily recitation practice — 50%</div>
+    </div>
+    <div class="block">
+      <div class="block-title">Psalms Memorization</div>
+      <div class="pb-track"><div class="pb-fill" style="width:30%;background:var(--teal)"></div></div>
+      <div class="block-sub">Psalms 1–30 reviewed · Next: 31–40</div>
+    </div>
+    <div class="block">
+      <div class="block-title">Bible Study — Old Testament</div>
+      <div class="pb-track"><div class="pb-fill" style="width:45%;background:var(--gold)"></div></div>
+      <div class="block-sub">Genesis → 1 Samuel in progress</div>
+    </div>
+    <div class="block">
+      <div class="block-title">Church Doctrine & Traditions</div>
+      <div class="pb-track"><div class="pb-fill" style="width:25%;background:var(--orange)"></div></div>
+      <div class="block-sub">Ethiopian Orthodox theology basics</div>
+    </div>
+    <button class="add-btn" onclick="openModal('modal-faith')">+ Add study note</button>
+  </div>
+</div>
+
+<!-- ══ STUDY ══ -->
+<div class="page" id="pg-study">
+  <div class="mini-grid" style="margin-bottom:10px">
+    <div class="mini-card" style="border-left-color:var(--blue)">
+      <div class="ch" style="margin-bottom:5px">Java OOP</div>
+      <div class="metric-sm" style="color:var(--blue)">68%</div>
+      <div class="pb-track" style="margin-top:7px"><div class="pb-fill" style="width:68%;background:var(--blue)"></div></div>
+    </div>
+    <div class="mini-card" style="border-left-color:var(--teal)">
+      <div class="ch" style="margin-bottom:5px">Full-Stack</div>
+      <div class="metric-sm" style="color:var(--teal)">55%</div>
+      <div class="pb-track" style="margin-top:7px"><div class="pb-fill" style="width:55%;background:var(--teal)"></div></div>
+    </div>
+    <div class="mini-card" style="border-left-color:var(--orange)">
+      <div class="ch" style="margin-bottom:5px">ML</div>
+      <div class="metric-sm" style="color:var(--orange)">30%</div>
+      <div class="pb-track" style="margin-top:7px"><div class="pb-fill" style="width:30%;background:var(--orange)"></div></div>
+    </div>
+    <div class="mini-card" style="border-left-color:var(--purple)">
+      <div class="ch" style="margin-bottom:5px">DSA</div>
+      <div class="metric-sm" style="color:var(--purple)">50%</div>
+      <div class="pb-track" style="margin-top:7px"><div class="pb-fill" style="width:50%;background:var(--purple)"></div></div>
+    </div>
+  </div>
+
+  <div class="sh">University Coursework</div>
+
+  <div class="block">
+    <div class="block-title" style="color:var(--blue)">Java OOP — University</div>
+    <div class="pb-track"><div class="pb-fill" style="width:68%;background:var(--blue)"></div></div>
+    <div class="block-sub">Ch.5 — Inheritance & Polymorphism · Movies Gallery project done ✓</div>
+  </div>
+  <div class="block">
+    <div class="block-title" style="color:var(--purple)">Data Structures & Algorithms</div>
+    <div class="pb-track"><div class="pb-fill" style="width:50%;background:var(--purple)"></div></div>
+    <div class="block-sub">Arrays, linked lists, stacks, queues covered</div>
+  </div>
+  <div class="block">
+    <div class="block-title" style="color:var(--dim)">Computer Architecture</div>
+    <div class="pb-track"><div class="pb-fill" style="width:60%;background:var(--dim)"></div></div>
+    <div class="block-sub">IER / MIPS / CPI / SPEC benchmarks complete</div>
+  </div>
+
+  <div class="sh">Self-Directed</div>
+
+  <div class="block">
+    <div class="block-title" style="color:var(--teal)">Full-Stack Development</div>
+    <div class="pb-track"><div class="pb-fill" style="width:55%;background:var(--teal)"></div></div>
+    <div class="block-sub">React + Node.js + Express + REST APIs · Vite setup ✓</div>
+  </div>
+  <div class="block">
+    <div class="block-title" style="color:var(--orange)">Machine Learning Foundations</div>
+    <div class="pb-track"><div class="pb-fill" style="width:30%;background:var(--orange)"></div></div>
+    <div class="block-sub">Python · Supervised learning · Next: Linear regression</div>
+  </div>
+  <div class="block">
+    <div class="block-title" style="color:var(--gold)">XAUUSD ICT / Smart Money Concepts</div>
+    <div class="pb-track"><div class="pb-fill" style="width:75%;background:var(--gold)"></div></div>
+    <div class="block-sub">BOS, CHoCH, OBs, FVGs, Liquidity Sweeps — 6 indicators built ✓</div>
+  </div>
+
+  <div class="sh">Active Projects</div>
+
+  <div class="block">
+    <div class="block-title" style="color:var(--gold)">⛪ Diagon Pack</div>
+    <div class="block-sub">Ethiopian Orthodox platform — Bible, holiday songs, prayers, kids zone, deacon learning paths.</div>
+    <div style="margin-top:6px;display:flex;gap:5px;flex-wrap:wrap">
+      <span class="ch-pill" style="background:var(--purple-dim);color:var(--purple)">FAITH+CODE</span>
+      <span class="ch-pill" style="background:var(--green-dim);color:var(--green)">ACTIVE</span>
+    </div>
+  </div>
+  <div class="block">
+    <div class="block-title" style="color:var(--purple)">📖 Wudase Mariam App</div>
+    <div class="block-sub">Amharic liturgical texts — text/audio sync, bookmarks, search, themes.</div>
+  </div>
+  <div class="block">
+    <div class="block-title" style="color:var(--blue)">🤖 Jarvis Local AI</div>
+    <div class="block-sub">Node.js + Ollama + React. Next: SQLite memory, streaming, Pine Script gen.</div>
+    <div style="margin-top:6px"><span class="ch-pill" style="background:var(--blue-dim);color:var(--blue)">IN PROGRESS</span></div>
+  </div>
+  <div class="block">
+    <div class="block-title" style="color:var(--teal)">📚 Nibab (ንባብ)</div>
+    <div class="block-sub">Amharic book → EPUB. Claude Vision API + Ethiopic fonts + mobile server.</div>
+  </div>
+</div>
+
+<!-- ══ HEALTH ══ -->
+<div class="page" id="pg-health">
+  <div class="mini-grid" style="margin-bottom:10px">
+    <div class="mini-card" style="border-left-color:var(--green)">
+      <div class="ch" style="margin-bottom:5px">Recovery</div>
+      <div class="metric-sm" style="color:var(--green)">81</div>
+      <div class="metric-sub">Go hard ✅</div>
+    </div>
+    <div class="mini-card" style="border-left-color:var(--blue)">
+      <div class="ch" style="margin-bottom:5px">Sleep</div>
+      <div class="metric-sm" style="color:var(--blue)">82%</div>
+      <div class="metric-sub">7h 40m</div>
+    </div>
+    <div class="mini-card" style="border-left-color:var(--teal)">
+      <div class="ch" style="margin-bottom:5px">HRV</div>
+      <div class="metric-sm" style="color:var(--teal)">115<span style="font-size:11px">ms</span></div>
+      <div class="metric-sub">Excellent</div>
+    </div>
+    <div class="mini-card" style="border-left-color:var(--orange)">
+      <div class="ch" style="margin-bottom:5px">Strain</div>
+      <div class="metric-sm" style="color:var(--orange)">13.2</div>
+      <div class="metric-sub">Moderate</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:10px">
+    <div class="ch">Sleep Breakdown (WHOOP)</div>
+    <div class="sr">
+      <span style="font-size:12px">Hours vs Needed</span>
+      <span style="display:flex;align-items:center;gap:8px"><span class="sv" style="color:var(--muted)">79%</span><div class="pb-track" style="width:80px;margin:0"><div class="pb-fill" style="width:79%;background:var(--muted)"></div></div></span>
+    </div>
+    <div class="sr">
+      <span style="font-size:12px">Consistency</span>
+      <span style="display:flex;align-items:center;gap:8px"><span class="sv" style="color:var(--green)">89%</span><div class="pb-track" style="width:80px;margin:0"><div class="pb-fill" style="width:89%;background:var(--green)"></div></div></span>
+    </div>
+    <div class="sr">
+      <span style="font-size:12px">Efficiency</span>
+      <span style="display:flex;align-items:center;gap:8px"><span class="sv" style="color:var(--blue)">87%</span><div class="pb-track" style="width:80px;margin:0"><div class="pb-fill" style="width:87%;background:var(--blue)"></div></div></span>
+    </div>
+    <div class="sr">
+      <span style="font-size:12px">Blood O₂</span>
+      <span class="sv" style="color:var(--teal)">98.3%</span>
+    </div>
+    <div class="sr">
+      <span style="font-size:12px">RHR</span>
+      <span class="sv">45 bpm</span>
+    </div>
+    <div class="sr" style="border-bottom:none">
+      <span style="font-size:12px">Skin Temp</span>
+      <span class="sv">32.9°C</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="healthChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ch">Workout Log <span class="ch-pill" style="background:var(--green-dim);color:var(--green)">PULL DAY</span></div>
+    <div id="workout-log">
+      <div class="sr"><span style="font-size:12px">Wide grip pull-ups</span><span class="sv">9 reps</span></div>
+      <div class="sr"><span style="font-size:12px">Best ever</span><span class="sv" style="color:var(--gold)">10 reps</span></div>
+      <div class="sr" style="border-bottom:none"><span style="font-size:12px">Sessions this month</span><span class="sv">3</span></div>
+    </div>
+    <div class="irow">
+      <input class="input" id="workout-input" placeholder="e.g. Pull-ups x 10"/>
+      <button class="btn-gold" onclick="logWorkout()">Log</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ STREAKS ══ -->
+<div class="page" id="pg-streaks">
+  <div class="card" style="margin-bottom:10px;background:linear-gradient(135deg,rgba(240,192,96,0.06),transparent);border-color:rgba(240,192,96,0.2)">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div>
+        <div style="font-size:13px;font-weight:700;color:var(--gold)">🔥 Streak Tracker</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">Tap to mark today done. Streaks persist.</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-family:var(--mono);font-size:30px;font-weight:500;color:var(--gold);line-height:1" id="master-streak-big">0</div>
+        <div style="font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)">Master Days</div>
+      </div>
+    </div>
+    <div class="streak-grid" id="streak-cards"></div>
+  </div>
+
+  <div class="sh">7-Day Overview</div>
+  <div id="habit-rows"></div>
+
+  <div class="sh" style="margin-top:20px">Morning Routine ☀️</div>
+  <div class="card" style="margin-bottom:10px">
+    <div id="morning-checks"></div>
+  </div>
+
+  <div class="sh">Evening Routine 🌙</div>
+  <div class="card">
+    <div id="evening-checks"></div>
+  </div>
+</div>
+
+</div><!-- /pages -->
+</div><!-- /app-shell -->
+
+<!-- ══ MODALS ══ -->
+
+<!-- Add Todo -->
+<div class="overlay" id="modal-todo">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3>Add New Task</h3>
+    <div class="modal-sub" style="margin-bottom:10px">What needs to get done today?</div>
+    <input class="input" id="new-todo-text" placeholder="Task description..." style="margin-top:0"/>
+    <select class="select" id="new-todo-cat">
+      <option value="trade">📈 Trading</option>
+      <option value="church">⛪ Faith</option>
+      <option value="code">💻 Code</option>
+      <option value="study">📚 Study</option>
+      <option value="health">💪 Health</option>
+      <option value="habit">🔁 Habit</option>
+    </select>
+    <div class="mrow">
+      <button class="btn-outline" onclick="closeModal('modal-todo')">Cancel</button>
+      <button class="btn-gold" onclick="saveTodo()">Add Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- Log Trade -->
+<div class="overlay" id="modal-trade">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3>Log Trade — XAUUSD</h3>
+    <select class="select" id="trade-dir"><option value="LONG">LONG</option><option value="SHORT">SHORT</option></select>
+    <select class="select" id="trade-session"><option value="London">London Session</option><option value="NY">NY Session</option></select>
+    <input class="input" id="trade-pnl-in" type="number" inputmode="decimal" placeholder="P&L in $ (negative for loss)"/>
+    <input class="input" id="trade-note-in" placeholder="Setup notes (optional)..."/>
+    <div class="mrow">
+      <button class="btn-outline" onclick="closeModal('modal-trade')">Cancel</button>
+      <button class="btn-gold" onclick="saveTrade()">Log Trade</button>
+    </div>
+  </div>
+</div>
+
+<!-- Faith Note -->
+<div class="overlay" id="modal-faith">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3>Add Study Note</h3>
+    <select class="select" id="faith-type">
+      <option>Liturgy / Prayers</option>
+      <option>Psalms</option>
+      <option>Bible Study</option>
+      <option>Church Doctrine</option>
+    </select>
+    <textarea class="textarea" id="faith-note" placeholder="Your notes..."></textarea>
+    <div class="mrow">
+      <button class="btn-outline" onclick="closeModal('modal-faith')">Cancel</button>
+      <button class="btn-gold" onclick="saveFaithNote()">Save Note</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ══ STORAGE ═══════════════════════════════════════
+const K = 'alexos_v4';
+const load = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch { return {}; } };
+const save = d => { try { localStorage.setItem(K, JSON.stringify(d)); } catch(e) { console.warn('Storage full',e); } };
+const get = (k, def) => { const d = load(); return d[k] !== undefined ? d[k] : def; };
+const set = (k, v) => { const d = load(); d[k] = v; save(d); };
+const today = () => new Date().toISOString().slice(0, 10);
+
+// ══ DEFAULTS ═══════════════════════════════════════
+const DEF_TODOS = [
+  {id:1, text:'Morning prayer (Wudase Mariam)', cat:'church', done:false},
+  {id:2, text:'XAUUSD London session — 1 trade max', cat:'trade', done:false},
+  {id:3, text:'Java OOP — chapter exercises', cat:'study', done:false},
+  {id:4, text:'Work on Diagon Pack module', cat:'code', done:false},
+  {id:5, text:'Evening prayers + Psalms', cat:'church', done:false},
+  {id:6, text:'Review ML lesson notes', cat:'code', done:false},
+];
+const DEF_TRADES = [
+  {id:1, dir:'LONG', session:'London', pnl:48, note:'BOS + OB entry', date:''},
+  {id:2, dir:'SHORT', session:'NY', pnl:36, note:'CHoCH confirmed', date:''},
+  {id:3, dir:'LONG', session:'London', pnl:-20, note:'FVG fill — SL hit', date:''},
+  {id:4, dir:'SHORT', session:'London', pnl:30, note:'Liquidity sweep', date:''},
+  {id:5, dir:'LONG', session:'NY', pnl:-10, note:'Small loss', date:''},
+];
+const STREAKS = [
+  {id:'prayer', name:'Morning Prayer', emoji:'🙏', color:'var(--purple)'},
+  {id:'bible', name:'Bible Reading', emoji:'📖', color:'var(--teal)'},
+  {id:'trading', name:'Trade Journal', emoji:'📈', color:'var(--gold)'},
+  {id:'code', name:'1h Coding', emoji:'💻', color:'var(--blue)'},
+  {id:'study', name:'Study Session', emoji:'📚', color:'var(--orange)'},
+  {id:'psalm', name:'Psalm Reading', emoji:'✝️', color:'var(--purple)'},
+  {id:'workout', name:'Workout', emoji:'💪', color:'var(--green)'},
+  {id:'mindful', name:'No Doom Scroll', emoji:'🧠', color:'var(--red)'},
+];
+const MORNING = ['Morning prayer','Bible/Psalm reading','Review today\'s goals','Check trading session','Eat breakfast'];
+const EVENING = ['Evening prayer','Log trade journal','Review what I learned','Plan tomorrow','Lights off by 11 PM'];
+const NONNEG = {
+  faith:['Morning prayer','Bible / Psalm reading','Evening prayer'],
+  trade:['Review setups','Trade (London/NY only)','Log trade journal'],
+  code:['1h coding session','Study session','Work on active project']
+};
+const VERSES = [
+  {text:'"But those who hope in the Lord will renew their strength. They will soar on wings like eagles."', ref:'Isaiah 40:31'},
+  {text:'"I can do all things through Christ who strengthens me."', ref:'Philippians 4:13'},
+  {text:'"Commit to the Lord whatever you do, and he will establish your plans."', ref:'Proverbs 16:3'},
+  {text:'"Be strong and courageous. Do not be afraid; do not be discouraged, for the Lord your God will be with you."', ref:'Joshua 1:9'},
+  {text:'"The Lord is my shepherd, I lack nothing."', ref:'Psalm 23:1'},
+  {text:'"For I know the plans I have for you — plans to prosper you and not to harm you."', ref:'Jeremiah 29:11'},
+  {text:'"Walk in obedience to all that the Lord your God has commanded you, so that you may live and prosper."', ref:'Deuteronomy 5:33'},
+];
+const CAT_COLORS = {
+  trade:['var(--gold-dim)','var(--gold)','TRADING'],
+  church:['var(--purple-dim)','var(--purple)','FAITH'],
+  code:['var(--blue-dim)','var(--blue)','CODE'],
+  study:['var(--teal-dim)','var(--teal)','STUDY'],
+  health:['var(--green-dim)','var(--green)','HEALTH'],
+  habit:['var(--orange-dim)','var(--orange)','HABIT'],
+};
+
+// ══ INIT ═══════════════════════════════════════════
+function init() {
+  registerSW();
+  showInstallBanner();
+  updateDate();
+  setInterval(updateDate, 60000);
+  setGreeting();
+  setVerse();
+  renderTodos();
+  renderTrades();
+  renderNonNeg();
+  renderPrayerLog();
+  renderPrayerGrid();
+  renderStreakCards();
+  renderHabitRows();
+  renderDailyChecks();
+  initHealthChart();
+  tickSession();
+  setInterval(tickSession, 60000);
+  calcScore();
+}
+
+// ══ SW / PWA ═══════════════════════════════════════
+function registerSW() {
+  if('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  }
+}
+function showInstallBanner() {
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.navigator.standalone;
+  if(isIOS && !isStandalone) {
+    document.getElementById('install-banner').classList.add('show');
+  }
+}
+
+// ══ DATE / GREETING ════════════════════════════════
+function updateDate() {
+  const opts = {weekday:'short', month:'short', day:'numeric', year:'numeric'};
+  document.getElementById('live-date').textContent = new Date().toLocaleDateString('en-US', opts).toUpperCase();
+}
+function setGreeting() {
+  const h = new Date().getHours();
+  const g = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('greeting').textContent = `${g}, Alex 👑`;
+  const todos = get('todos', DEF_TODOS);
+  const left = todos.filter(t => !t.done).length;
+  document.getElementById('hero-sub').textContent =
+    left > 0 ? `${left} task${left > 1 ? 's' : ''} remaining today. Make it count.`
+    : '🎉 All tasks done! Incredible discipline.';
+  const badge = document.getElementById('task-count-badge');
+  if(badge) {
+    badge.textContent = `${left} left`;
+    badge.style.background = left === 0 ? 'var(--green-dim)' : 'var(--s3)';
+    badge.style.color = left === 0 ? 'var(--green)' : 'var(--muted)';
+  }
+}
+function setVerse() {
+  const v = VERSES[new Date().getDay() % VERSES.length];
+  document.getElementById('verse-text').textContent = v.text;
+  document.getElementById('verse-ref').textContent = v.ref;
+}
+
+// ══ LIFE SCORE ═════════════════════════════════════
+function calcScore() {
+  const todos = get('todos', DEF_TODOS);
+  const done = todos.filter(t => t.done).length;
+  const todoPct = todos.length ? done / todos.length : 0;
+  const streaks = get('streaks', {});
+  const streakBonus = STREAKS.filter(s => (streaks[s.id] || []).includes(today())).length / STREAKS.length;
+  const score = Math.round(50 + todoPct * 30 + streakBonus * 20);
+  document.getElementById('score-top').textContent = score;
+  document.getElementById('score-hero').textContent = score;
+  renderHeroRings(todoPct, streakBonus);
+}
+
+function renderHeroRings(todoPct, streakPct) {
+  const el = document.getElementById('hero-rings');
+  if(!el) return;
+  const makeRing = (pct, color, label, r) => {
+    const c = 2 * Math.PI * r;
+    const fill = pct * c;
+    return `<div class="ring-wrap">
+      <svg class="ring" width="${r*2+8}" height="${r*2+8}" viewBox="0 0 ${r*2+8} ${r*2+8}">
+        <circle cx="${r+4}" cy="${r+4}" r="${r}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="3"/>
+        <circle cx="${r+4}" cy="${r+4}" r="${r}" fill="none" stroke="${color}" stroke-width="3"
+          stroke-dasharray="${fill} ${c}" stroke-linecap="round"/>
+      </svg>
+      <div class="ring-label">${label}</div>
+    </div>`;
+  };
+  el.innerHTML = makeRing(todoPct, 'var(--gold)', 'TASKS', 18) + makeRing(streakPct, 'var(--green)', 'STREAKS', 18);
+}
+
+// ══ TABS ═══════════════════════════════════════════
+function tab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('pg-' + name).classList.add('active');
+  document.querySelector('.pages').scrollTop = 0;
+}
+
+// ══ TODOS ══════════════════════════════════════════
+function renderTodos() {
+  const todos = get('todos', DEF_TODOS);
+  const el = document.getElementById('ov-todos');
+  if(!el) return;
+  el.innerHTML = '';
+  todos.forEach(t => {
+    const [bg, col, label] = CAT_COLORS[t.cat] || CAT_COLORS.habit;
+    const div = document.createElement('div');
+    div.className = 'todo';
+    div.innerHTML = `
+      <div class="chk ${t.done ? 'done' : ''}" onclick="toggleTodo(${t.id})"></div>
+      <div class="todo-body">
+        <div class="todo-text ${t.done ? 'done' : ''}">${t.text}</div>
+        <span class="cat-tag" style="background:${bg};color:${col}">${label}</span>
+      </div>`;
+    el.appendChild(div);
+  });
+}
+function toggleTodo(id) {
+  const todos = get('todos', DEF_TODOS);
+  const t = todos.find(x => x.id === id);
+  if(t) {
+    t.done = !t.done;
+    set('todos', todos);
+    renderTodos(); setGreeting(); calcScore();
+    toast(t.done ? '✅ Done!' : '↩ Marked undone');
+  }
+}
+function saveTodo() {
+  const text = document.getElementById('new-todo-text').value.trim();
+  if(!text) { toast('Enter a task first'); return; }
+  const cat = document.getElementById('new-todo-cat').value;
+  const todos = get('todos', DEF_TODOS);
+  todos.push({id: Date.now(), text, cat, done: false});
+  set('todos', todos);
+  renderTodos(); setGreeting(); calcScore();
+  closeModal('modal-todo');
+  document.getElementById('new-todo-text').value = '';
+  toast('Task added!');
+}
+
+// ══ TRADES ════════════════════════════════════════
+function renderTrades() {
+  const trades = get('trades', DEF_TRADES);
+  const el = document.getElementById('trade-rows');
+  if(!el) return;
+  el.innerHTML = '';
+  const total = trades.reduce((a, t) => a + t.pnl, 0);
+  const wins = trades.filter(t => t.pnl > 0).length;
+  const losses = trades.length - wins;
+  const todayTrades = trades.filter(t => t.date === today()).length;
+
+  const upd = (id, val) => { const e = document.getElementById(id); if(e) e.textContent = val; };
+  const pEl = document.getElementById('t-pnl');
+  if(pEl) {
+    pEl.textContent = (total >= 0 ? '+' : '') + '$' + Math.abs(total);
+    pEl.className = 'metric-sm ' + (total >= 0 ? 'pnl-p' : 'pnl-n');
+  }
+  upd('t-count', trades.length + ' trades');
+  upd('t-wr', trades.length ? Math.round(wins / trades.length * 100) + '%' : '--');
+  upd('t-wl', wins + 'W / ' + losses + 'L');
+  const ttEl = document.getElementById('t-today');
+  if(ttEl) { ttEl.textContent = todayTrades + '/2'; ttEl.style.color = todayTrades >= 2 ? 'var(--red)' : 'var(--muted)'; }
+  const posAvg = wins > 0 ? trades.filter(t => t.pnl > 0).reduce((a,t) => a+t.pnl, 0) / wins : 0;
+  const negAvg = losses > 0 ? Math.abs(trades.filter(t => t.pnl < 0).reduce((a,t) => a+t.pnl, 0)) / losses : 1;
+  const rr = negAvg ? (posAvg / negAvg).toFixed(1) : '–';
+  upd('t-rr', '1:' + rr);
+  const rrCk = document.getElementById('rr-check');
+  if(rrCk) rrCk.textContent = parseFloat(rr) >= 3 ? '✅' : '⚠️';
+  // also update overview card
+  const ovEl = document.getElementById('ov-trade');
+  if(ovEl) { ovEl.textContent = (total >= 0 ? '+' : '') + '$' + Math.abs(total); ovEl.style.color = total >= 0 ? 'var(--gold)' : 'var(--red)'; }
+
+  trades.slice(-10).reverse().forEach(t => {
+    const row = document.createElement('div');
+    row.className = 'tr-row';
+    row.innerHTML = `<span class="dir ${t.dir === 'LONG' ? 'long' : 'short'}">${t.dir}</span>
+      <span style="flex:1;color:var(--muted);font-size:11px">XAUUSD${t.note ? ' · ' + t.note : ''}</span>
+      <span style="color:var(--dim);font-size:10px">${t.session}</span>
+      <span class="${t.pnl >= 0 ? 'pnl-p' : 'pnl-n'}" style="margin-left:8px">${t.pnl >= 0 ? '+' : ''}$${Math.abs(t.pnl)}</span>`;
+    el.appendChild(row);
+  });
+}
+function saveTrade() {
+  const dir = document.getElementById('trade-dir').value;
+  const session = document.getElementById('trade-session').value;
+  const pnl = parseFloat(document.getElementById('trade-pnl-in').value);
+  const note = document.getElementById('trade-note-in').value.trim();
+  if(isNaN(pnl)) { toast('Enter a P&L value'); return; }
+  const trades = get('trades', DEF_TRADES);
+  trades.push({id: Date.now(), dir, session, pnl, note, date: today()});
+  set('trades', trades);
+  renderTrades();
+  closeModal('modal-trade');
+  document.getElementById('trade-pnl-in').value = '';
+  document.getElementById('trade-note-in').value = '';
+  toast(pnl >= 0 ? '💰 Win logged!' : '📉 Loss logged — stay disciplined');
+  markStreak('trading');
+}
+
+// ══ NON-NEGOTIABLES ════════════════════════════════
+function renderNonNeg() {
+  ['faith', 'trade', 'code'].forEach(key => {
+    const el = document.getElementById('nn-' + key);
+    if(!el) return;
+    el.innerHTML = '';
+    const saved = get('nn_' + key + '_' + today(), {});
+    NONNEG[key].forEach((item, i) => {
+      const row = document.createElement('div');
+      row.className = 'sr';
+      row.innerHTML = `<span style="font-size:12px">${item}</span>
+        <span style="font-size:20px;cursor:pointer;padding:4px" onclick="toggleNN('${key}',${i})">${saved[i] ? '✅' : '○'}</span>`;
+      el.appendChild(row);
+    });
+  });
+}
+function toggleNN(key, i) {
+  const sk = 'nn_' + key + '_' + today();
+  const saved = get(sk, {});
+  saved[i] = !saved[i];
+  set(sk, saved);
+  renderNonNeg(); calcScore();
+}
+
+// ══ PRAYER LOG ═════════════════════════════════════
+const PRAYER_ITEMS = ['Morning prayer','Psalm reading','Midday reflection','Evening prayer','Diagon Pack session'];
+function renderPrayerLog() {
+  const el = document.getElementById('prayer-log');
+  if(!el) return;
+  el.innerHTML = '';
+  const saved = get('prayer_' + today(), {});
+  PRAYER_ITEMS.forEach((item, i) => {
+    const row = document.createElement('div');
+    row.className = 'sr';
+    row.innerHTML = `<span style="font-size:13px">${item}</span>
+      <span style="font-size:22px;cursor:pointer;padding:4px" onclick="togglePrayer(${i})">${saved[i] ? '✅' : '○'}</span>`;
+    el.appendChild(row);
+  });
+  if(saved[0]) markStreak('prayer');
+  if(saved[1]) markStreak('bible');
+  if(saved[3]) markStreak('psalm');
+}
+function togglePrayer(i) {
+  const sk = 'prayer_' + today();
+  const saved = get(sk, {});
+  saved[i] = !saved[i];
+  set(sk, saved);
+  renderPrayerLog(); calcScore();
+  toast(saved[i] ? '🙏 Logged!' : 'Removed');
+}
+
+function renderPrayerGrid() {
+  const el = document.getElementById('prayer-grid');
+  if(!el) return;
+  el.innerHTML = '';
+  ['S','M','T','W','T','F','S'].forEach(d => {
+    const l = document.createElement('div');
+    l.className = 'p-day-label'; l.textContent = d;
+    el.appendChild(l);
+  });
+  const saved = get('prayer_month', {});
+  for(let i = 0; i < 31; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'p-dot' + (saved[i] ? ' on' : '');
+    dot.onclick = () => {
+      saved[i] = !saved[i];
+      set('prayer_month', saved);
+      dot.classList.toggle('on', saved[i]);
+    };
+    el.appendChild(dot);
+  }
+}
+
+// ══ STREAK ENGINE ══════════════════════════════════
+function markStreak(id) {
+  const streaks = get('streaks', {});
+  if(!streaks[id]) streaks[id] = [];
+  if(!streaks[id].includes(today())) {
+    streaks[id].push(today());
+    set('streaks', streaks);
+    renderStreakCards(); renderHabitRows(); calcScore();
+  }
+}
+function getStreak(days) {
+  if(!days || !days.length) return 0;
+  const sorted = [...days].sort().reverse();
+  const d0 = new Date(); d0.setHours(0,0,0,0);
+  let count = 0;
+  for(let i = 0; i < sorted.length; i++) {
+    const d = new Date(sorted[i]); d.setHours(0,0,0,0);
+    const diff = Math.round((d0 - d) / 86400000);
+    if(diff === count) count++;
+    else if(diff === count + 1) { count++; }
+    else break;
+  }
+  return count;
+}
+function renderStreakCards() {
+  const el = document.getElementById('streak-cards');
+  if(!el) return;
+  el.innerHTML = '';
+  const streaks = get('streaks', {});
+  const td = today();
+  STREAKS.forEach(s => {
+    const days = streaks[s.id] || [];
+    const count = getStreak(days);
+    const done = days.includes(td);
+    const card = document.createElement('div');
+    card.className = 'sc' + (done ? ' done' : '');
+    const last7 = [];
+    for(let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); last7.push(d.toISOString().slice(0,10)); }
+    const dots = last7.map(d => `<div class="sc-dot ${days.includes(d) ? 'on' : ''}"></div>`).join('');
+    card.innerHTML = `<div class="sc-icon">${s.emoji}</div>
+      <div class="sc-name">${s.name}</div>
+      <div class="sc-num" style="color:${s.color}">${count}</div>
+      <div class="sc-sub">${done ? '✅ done today' : 'tap to log'}</div>
+      <div class="sc-dots">${dots}</div>`;
+    card.onclick = () => toggleStreakDay(s.id);
+    el.appendChild(card);
+  });
+  const minStreak = Math.min(...STREAKS.map(s => getStreak(streaks[s.id] || [])));
+  const ms = isFinite(minStreak) ? minStreak : 0;
+  document.getElementById('master-streak').textContent = ms;
+  const big = document.getElementById('master-streak-big');
+  if(big) big.textContent = ms;
+}
+function toggleStreakDay(id) {
+  const streaks = get('streaks', {});
+  if(!streaks[id]) streaks[id] = [];
+  const td = today();
+  if(streaks[id].includes(td)) {
+    streaks[id] = streaks[id].filter(d => d !== td);
+    toast('Removed for today');
+  } else {
+    streaks[id].push(td);
+    toast('🔥 Streak marked!');
+  }
+  set('streaks', streaks);
+  renderStreakCards(); renderHabitRows(); calcScore();
+}
+
+// ══ HABIT ROWS ═════════════════════════════════════
+function renderHabitRows() {
+  const el = document.getElementById('habit-rows');
+  if(!el) return;
+  el.innerHTML = '';
+  const streaks = get('streaks', {});
+  const weekLabels = ['M','T','W','T','F','S','S'];
+  const weekDates = [];
+  for(let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); weekDates.push(d.toISOString().slice(0,10)); }
+  STREAKS.forEach(s => {
+    const days = streaks[s.id] || [];
+    const row = document.createElement('div');
+    row.className = 'habit-row';
+    const nm = document.createElement('div');
+    nm.className = 'habit-name';
+    nm.style.color = s.color;
+    nm.textContent = s.emoji + ' ' + s.name;
+    row.appendChild(nm);
+    const dots = document.createElement('div');
+    dots.className = 'habit-dots';
+    weekDates.forEach((date, i) => {
+      const d = document.createElement('div');
+      const on = days.includes(date);
+      d.className = 'hd' + (on ? ' on' : '');
+      d.style.background = on ? s.color : 'var(--s4)';
+      d.textContent = weekLabels[i];
+      d.onclick = () => {
+        const idx = days.indexOf(date);
+        if(idx > -1) days.splice(idx, 1); else days.push(date);
+        const sr = get('streaks', {});
+        sr[s.id] = days;
+        set('streaks', sr);
+        renderHabitRows(); renderStreakCards(); calcScore();
+      };
+      dots.appendChild(d);
+    });
+    row.appendChild(dots);
+    const pct = Math.round(weekDates.filter(d => days.includes(d)).length / 7 * 100);
+    const pEl = document.createElement('div');
+    pEl.className = 'habit-pct';
+    pEl.style.color = pct >= 70 ? 'var(--green)' : pct >= 50 ? 'var(--gold)' : 'var(--red)';
+    pEl.textContent = pct + '%';
+    row.appendChild(pEl);
+    el.appendChild(row);
+  });
+}
+
+// ══ DAILY CHECKS ═══════════════════════════════════
+function renderDailyChecks() {
+  ['morning', 'evening'].forEach(type => {
+    const items = type === 'morning' ? MORNING : EVENING;
+    const el = document.getElementById(type + '-checks');
+    if(!el) return;
+    el.innerHTML = '';
+    const saved = get(type + '_' + today(), {});
+    items.forEach((item, i) => {
+      const row = document.createElement('div');
+      row.className = 'todo';
+      row.innerHTML = `<div class="chk ${saved[i] ? 'done' : ''}" onclick="toggleCheck('${type}',${i})"></div>
+        <div class="todo-text ${saved[i] ? 'done' : ''}">${item}</div>`;
+      el.appendChild(row);
+    });
+  });
+}
+function toggleCheck(type, i) {
+  const sk = type + '_' + today();
+  const saved = get(sk, {});
+  saved[i] = !saved[i];
+  set(sk, saved);
+  renderDailyChecks(); calcScore();
+}
+
+// ══ WORKOUT ════════════════════════════════════════
+function logWorkout() {
+  const val = document.getElementById('workout-input').value.trim();
+  if(!val) return;
+  const el = document.getElementById('workout-log');
+  const row = document.createElement('div');
+  row.className = 'sr';
+  row.innerHTML = `<span style="font-size:12px">${val}</span><span class="sv" style="color:var(--green)">logged ✓</span>`;
+  el.appendChild(row);
+  document.getElementById('workout-input').value = '';
+  markStreak('workout');
+  toast('💪 Set logged!');
+}
+
+// ══ FAITH NOTE ═════════════════════════════════════
+function saveFaithNote() {
+  const type = document.getElementById('faith-type').value;
+  const note = document.getElementById('faith-note').value.trim();
+  if(!note) return;
+  const notes = get('faith_notes', []);
+  notes.push({type, note, date: today()});
+  set('faith_notes', notes);
+  closeModal('modal-faith');
+  document.getElementById('faith-note').value = '';
+  markStreak('bible');
+  toast('📖 Study note saved!');
+}
+
+// ══ HEALTH CHART ═══════════════════════════════════
+function initHealthChart() {
+  const ctx = document.getElementById('healthChart');
+  if(!ctx) return;
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ['Mon','Tue','Wed','Thu','Fri'],
+      datasets: [
+        {
+          label:'Sleep %',
+          data:[75,80,72,85,82],
+          borderColor:'#64b5ff',
+          backgroundColor:'rgba(100,181,255,0.05)',
+          tension:0.4, pointRadius:4, pointBackgroundColor:'#64b5ff',
+          fill:true,
+        },
+        {
+          label:'Recovery',
+          data:[68,75,70,79,81],
+          borderColor:'#50e090',
+          backgroundColor:'rgba(80,224,144,0.05)',
+          tension:0.4, pointRadius:4, pointBackgroundColor:'#50e090',
+          fill:true,
+        }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:'#7a768f',font:{size:10,family:'DM Mono'}},grid:{color:'rgba(255,255,255,0.03)'}},
+        y:{min:60,max:100,ticks:{color:'#7a768f',font:{size:10,family:'DM Mono'}},grid:{color:'rgba(255,255,255,0.03)'}}
+      }
+    }
+  });
+}
+
+// ══ SESSION WINDOW ═════════════════════════════════
+function tickSession() {
+  const now = new Date();
+  const h = now.getHours(), m = now.getMinutes();
+  const t = h * 60 + m;
+  const dot = document.getElementById('live-dot');
+  const status = document.getElementById('session-status');
+  const time = document.getElementById('session-time');
+  const badge = document.getElementById('session-badge');
+  if(!dot) return;
+  if(t >= 420 && t < 660) {
+    dot.style.background = 'var(--blue)';
+    if(status) status.textContent = '🟢 London LIVE';
+    if(time) time.textContent = 'Closes 11:00 AM EAT';
+    if(badge) { badge.textContent = 'LONDON LIVE'; badge.style.background = 'var(--blue-dim)'; badge.style.color = 'var(--blue)'; }
+  } else if(t >= 900 && t < 1140) {
+    dot.style.background = 'var(--gold)';
+    if(status) status.textContent = '🟡 NY LIVE';
+    if(time) time.textContent = 'Closes 7:00 PM EAT';
+    if(badge) { badge.textContent = 'NY LIVE'; badge.style.background = 'var(--gold-dim)'; badge.style.color = 'var(--gold)'; }
+  } else {
+    dot.style.background = 'var(--dim)';
+    if(status) status.textContent = 'No active session';
+    const next = t < 420 ? 420 : t < 900 ? 900 : 420 + 1440;
+    const diff = next - t;
+    if(time) time.textContent = `Next in ${Math.floor(diff/60)}h ${diff%60}m`;
+    if(badge) { badge.textContent = 'CLOSED'; badge.style.background = 'var(--s4)'; badge.style.color = 'var(--dim)'; }
+  }
+}
+
+// ══ COACH ══════════════════════════════════════════
+function askCoach(q) {
+  document.getElementById('coach-msg').textContent = 'Opening Claude with your question...';
+  setTimeout(() => window.open('https://claude.ai/new?q=' + encodeURIComponent(q), '_blank'), 150);
+}
+
+// ══ MODAL / TOAST ══════════════════════════════════
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  // prevent body scroll behind modal on iOS
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.querySelectorAll('.overlay').forEach(m =>
+  m.addEventListener('click', e => { if(e.target === m) closeModal(m.id); })
+);
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') document.querySelectorAll('.overlay.open').forEach(m => closeModal(m.id));
+});
+
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ══ START ══════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
